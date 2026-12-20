@@ -1,0 +1,25 @@
+name: Build IPA
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: macos-13
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Theos
+        run: |
+          export THEOS=$HOME/theos
+          git clone --recursive https://github.com/theos/theos.git $THEOS
+          echo "$THEOS/bin" >> $GITHUB_PATH
+      - name: Build
+        run: make package FINALPACKAGE=1
+      - name: Package IPA
+        run: |
+          mkdir -p Payload
+          APP=$(find .theos/obj -name "*.app" -maxdepth 3 | head -1)
+          cp -r "$APP" Payload/
+          zip -r TribloFiles.ipa Payload
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: TribloFiles-ipa
+          path: TribloFiles.ipa
